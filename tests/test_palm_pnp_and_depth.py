@@ -6,19 +6,19 @@ import math
 
 import cv2
 import numpy as np
-from freehands.tracking.depth_refiner import DepthAnythingRefiner, enumerate_dxgi_adapters
-from freehands.tracking.face_tracker import (
+from zerohmd.tracking.depth_refiner import DepthAnythingRefiner, enumerate_dxgi_adapters
+from zerohmd.tracking.face_tracker import (
     CANONICAL_FACE_3D_M,
     FACE_PNP_INDICES,
     solve_face_pnp_world,
 )
-from freehands.tracking.hand_tracker import (
+from zerohmd.tracking.hand_tracker import (
     PALM_PNP_INDICES,
     canonical_palm_3d,
     clamp_to_arm_reach,
     solve_rigid_palm_pnp,
 )
-from freehands.tracking.math3d import (
+from zerohmd.tracking.math3d import (
     R_CAM_UNMIRRORED_TO_VR,
     camera_intrinsics,
     camera_pitch_to_world_matrix,
@@ -100,7 +100,7 @@ def test_rigid_palm_pnp_recovers_6dof_within_15mm_and_4deg() -> None:
 
 
 def test_face_pnp_recovers_6dof_head_pose() -> None:
-    from freehands.tracking.math3d import quat_rotate_vec
+    from zerohmd.tracking.math3d import quat_rotate_vec
 
     w, h, hfov, pitch = 1280, 720, 70.0, -12.0
     # User turns head 24 deg TO THEIR RIGHT (negative yaw around +Y) and looks 15 deg UP (positive pitch around +X)

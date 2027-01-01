@@ -66,8 +66,8 @@ def discover_paths() -> SteamVrPaths:
     if vrpathreg is not None and not vrpathreg.exists():
         vrpathreg = None
     vrsettings = (steam_dir / "config" / "steamvr.vrsettings") if steam_dir else None
-    stage_dir = root / "driver" / "build" / "freehands"
-    dll = stage_dir / "bin" / "win64" / "driver_freehands.dll"
+    stage_dir = root / "driver" / "build" / "zerohmd"
+    dll = stage_dir / "bin" / "win64" / "driver_zerohmd.dll"
     return SteamVrPaths(
         steam_dir=steam_dir,
         steamvr_dir=steamvr_dir,
@@ -81,7 +81,7 @@ def discover_paths() -> SteamVrPaths:
 def format_status() -> str:
     p = discover_paths()
     lines = [
-        "=== Estado de Integración Free-Hands <-> SteamVR ===",
+        "=== Estado de Integración ZeroHMD <-> SteamVR ===",
         f"Steam detectado:       {p.steam_dir or 'NO ENCONTRADO'}",
         f"SteamVR detectado:     {p.steamvr_dir or 'NO INSTALADO (instálalo gratis en Steam, AppID 250820)'}",
         f"vrpathreg.exe:         {p.vrpathreg_exe or 'No disponible'}",
@@ -89,7 +89,7 @@ def format_status() -> str:
         "",
         "Guía rápida para jugar en monitor sin visor:",
         "1. Instala SteamVR en Steam (gratis) y pulsa 'Instalar Driver en SteamVR'.",
-        "2. Inicia el tracking en Free-Hands Studio y calibra en 5 segundos.",
+        "2. Inicia el tracking en ZeroHMD Studio y calibra en 5 segundos.",
         "3. Abre SteamVR (debe mostrar HMD Virtual + 2 mandos Valve Index en verde).",
         "4. En la ventana de SteamVR: Menú -> Mostrar Vista RV (Display VR View) -> Ojo Único -> Pantalla Completa.",
         "5. Lanza cualquier juego SteamVR u OpenXR (asegúrate de tener SteamVR como runtime OpenXR activo).",
@@ -123,7 +123,7 @@ def install_driver() -> tuple[bool, str]:
     # 2. Backup and safely update steamvr.vrsettings for headless virtual HMD operation
     if p.vrsettings_path is not None:
         p.vrsettings_path.parent.mkdir(parents=True, exist_ok=True)
-        backup = p.vrsettings_path.with_suffix(".vrsettings.freehands.bak")
+        backup = p.vrsettings_path.with_suffix(".vrsettings.zerohmd.bak")
         if p.vrsettings_path.exists() and not backup.exists():
             shutil.copy2(p.vrsettings_path, backup)
         data = {}
@@ -135,14 +135,14 @@ def install_driver() -> tuple[bool, str]:
         steamvr_sec = data.setdefault("steamvr", {})
         steamvr_sec["requireHmd"] = False
         steamvr_sec["activateMultipleDrivers"] = True
-        driver_sec = data.setdefault("driver_freehands", {})
+        driver_sec = data.setdefault("driver_zerohmd", {})
         driver_sec["enable"] = True
         p.vrsettings_path.write_text(json.dumps(data, indent=3), encoding="utf-8")
 
     return True, (
-        f"Driver Free-Hands registrado correctamente en SteamVR!\n"
+        f"Driver ZeroHMD registrado correctamente en SteamVR!\n"
         f"Ruta registrada: {p.driver_stage_dir}\n"
-        f"Backup de configuración: {p.vrsettings_path}.freehands.bak\n\n"
+        f"Backup de configuración: {p.vrsettings_path}.zerohmd.bak\n\n"
         + format_status()
     )
 
@@ -159,7 +159,7 @@ def uninstall_driver() -> tuple[bool, str]:
         )
         msgs.append(f"vrpathreg removedriver -> código {res.returncode}")
     if p.vrsettings_path is not None:
-        backup = p.vrsettings_path.with_suffix(".vrsettings.freehands.bak")
+        backup = p.vrsettings_path.with_suffix(".vrsettings.zerohmd.bak")
         if backup.exists():
             shutil.copy2(backup, p.vrsettings_path)
             msgs.append(f"Restaurado respaldo original desde {backup}")
@@ -169,7 +169,7 @@ def uninstall_driver() -> tuple[bool, str]:
 
 
 def cli_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Instalador seguro del driver SteamVR Free-Hands")
+    parser = argparse.ArgumentParser(description="Instalador seguro del driver SteamVR ZeroHMD")
     parser.add_argument("action", choices=["status", "install", "uninstall"], default="status", nargs="?")
     args = parser.parse_args(argv)
     if args.action == "status":

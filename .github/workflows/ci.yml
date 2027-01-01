@@ -26,7 +26,7 @@ jobs:
         run: cmake --build driver/build --config Release
 
       - name: Run C++20 Driver Core & Seqlock Tests
-        run: .\driver\build\Release\freehands_driver_tests.exe
+        run: .\driver\build\Release\zerohmd_driver_tests.exe
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5

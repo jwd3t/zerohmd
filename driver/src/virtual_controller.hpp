@@ -7,9 +7,9 @@
 
 #include <openvr_driver.h>
 
-#include "freehands_ipc.h"
+#include "zerohmd_ipc.h"
 
-namespace freehands {
+namespace zerohmd {
 
 class VirtualControllerDevice final : public vr::ITrackedDeviceServerDriver {
 public:
@@ -29,7 +29,7 @@ public:
     vr::DriverPose_t GetPose() override;
 
     // Called at 90 Hz from ServerDriver pose pump
-    void updateFromShm(const FhControllerState& state, double dt_s, bool engine_active);
+    void updateFromShm(const ZhControllerState& state, double dt_s, bool engine_active);
 
 private:
     bool m_isRight = false;
@@ -61,8 +61,8 @@ private:
     vr::VRInputComponentHandle_t m_skeletonHandle = vr::k_ulInvalidInputComponentHandle;
     vr::VRInputComponentHandle_t m_hapticHandle = vr::k_ulInvalidInputComponentHandle;
 
-    std::array<vr::VRBoneTransform_t, FH_MAX_BONES> m_defaultBones{};
-    std::array<vr::VRBoneTransform_t, FH_MAX_BONES> m_smoothBones{};
+    std::array<vr::VRBoneTransform_t, ZH_MAX_BONES> m_defaultBones{};
+    std::array<vr::VRBoneTransform_t, ZH_MAX_BONES> m_smoothBones{};
     bool m_bonesSmoothInit = false;
     bool m_smoothInit = false;
     std::array<double, 3> m_smoothPos{0.0, 1.31, -0.36};
@@ -71,4 +71,4 @@ private:
     vr::DriverPose_t m_lastPose{};
 };
 
-} // namespace freehands
+} // namespace zerohmd

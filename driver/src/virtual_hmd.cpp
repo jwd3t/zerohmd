@@ -5,9 +5,9 @@
 
 #include "shm_reader.hpp"
 
-namespace freehands {
+namespace zerohmd {
 
-static constexpr const char* kSettingsSection = "driver_freehands";
+static constexpr const char* kSettingsSection = "driver_zerohmd";
 
 VirtualHmdDevice::VirtualHmdDevice() {
     m_lastPose.poseIsValid = true;
@@ -44,8 +44,8 @@ vr::EVRInitError VirtualHmdDevice::Activate(uint32_t unObjectId) {
     }
 
     auto* props = vr::VRProperties();
-    props->SetStringProperty(m_props, vr::Prop_ModelNumber_String, "Free-Hands Virtual HMD");
-    props->SetStringProperty(m_props, vr::Prop_ManufacturerName_String, "FreeHands");
+    props->SetStringProperty(m_props, vr::Prop_ModelNumber_String, "ZeroHMD Virtual HMD");
+    props->SetStringProperty(m_props, vr::Prop_ManufacturerName_String, "ZeroHMD");
     props->SetStringProperty(m_props, vr::Prop_RenderModelName_String, "generic_hmd");
     props->SetFloatProperty(m_props, vr::Prop_UserIpdMeters_Float, m_ipdMeters);
     props->SetFloatProperty(m_props, vr::Prop_UserHeadToEyeDepthMeters_Float, 0.0f);
@@ -128,7 +128,7 @@ vr::DistortionCoordinates_t VirtualHmdDevice::ComputeDistortion(vr::EVREye /*eEy
     return coords;
 }
 
-void VirtualHmdDevice::updateFromShm(const FhHmdState& state, double dt_s, bool engine_active) {
+void VirtualHmdDevice::updateFromShm(const ZhHmdState& state, double dt_s, bool engine_active) {
     if (m_objectId == vr::k_unTrackedDeviceIndexInvalid) {
         return;
     }
@@ -180,4 +180,4 @@ void VirtualHmdDevice::updateFromShm(const FhHmdState& state, double dt_s, bool 
     vr::VRServerDriverHost()->TrackedDevicePoseUpdated(m_objectId, pose, sizeof(vr::DriverPose_t));
 }
 
-} // namespace freehands
+} // namespace zerohmd

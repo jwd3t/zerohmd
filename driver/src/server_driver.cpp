@@ -7,13 +7,13 @@
 #include <timeapi.h>
 #endif
 
-namespace freehands {
+namespace zerohmd {
 
 vr::EVRInitError ServerDriver::Init(vr::IVRDriverContext* pDriverContext) {
     VR_INIT_SERVER_DRIVER_CONTEXT(pDriverContext);
 
     if (auto* log = vr::VRDriverLog()) {
-        log->Log("[Free-Hands] Initializing SteamVR OpenVR Driver v0.1.0\n");
+        log->Log("[ZeroHMD] Initializing SteamVR OpenVR Driver v0.1.0\n");
     }
 
     m_hmd = std::make_unique<VirtualHmdDevice>();
@@ -54,9 +54,9 @@ void ServerDriver::RunFrame() {
         if (evt.eventType == vr::VREvent_Input_HapticVibration) {
             const auto& h = evt.data.hapticVibration;
             if (m_leftCtrl && h.componentHandle == m_leftCtrl->hapticHandle()) {
-                m_shm.writeHapticPulse(FH_HAND_LEFT, h.fAmplitude, h.fDurationSeconds);
+                m_shm.writeHapticPulse(ZH_HAND_LEFT, h.fAmplitude, h.fDurationSeconds);
             } else if (m_rightCtrl && h.componentHandle == m_rightCtrl->hapticHandle()) {
-                m_shm.writeHapticPulse(FH_HAND_RIGHT, h.fAmplitude, h.fDurationSeconds);
+                m_shm.writeHapticPulse(ZH_HAND_RIGHT, h.fAmplitude, h.fDurationSeconds);
             }
         }
     }
@@ -69,10 +69,10 @@ void ServerDriver::posePumpLoop() {
     constexpr auto kPeriod = std::chrono::microseconds(11111); // 90 Hz
     auto next_tick = std::chrono::steady_clock::now();
 
-    FhSharedState state{};
+    ZhSharedState state{};
     while (m_running.load()) {
         const bool ok = m_shm.readLatest(state);
-        const bool active = ok && ((state.flags & FH_FLAG_ACTIVE) != 0) && ((state.flags & FH_FLAG_PAUSED) == 0);
+        const bool active = ok && ((state.flags & ZH_FLAG_ACTIVE) != 0) && ((state.flags & ZH_FLAG_PAUSED) == 0);
 
         double dt_s = 0.0;
         if (active) {
@@ -89,10 +89,10 @@ void ServerDriver::posePumpLoop() {
             m_hmd->updateFromShm(state.hmd, dt_s, active);
         }
         if (m_leftCtrl) {
-            m_leftCtrl->updateFromShm(state.controllers[FH_HAND_LEFT], dt_s, active);
+            m_leftCtrl->updateFromShm(state.controllers[ZH_HAND_LEFT], dt_s, active);
         }
         if (m_rightCtrl) {
-            m_rightCtrl->updateFromShm(state.controllers[FH_HAND_RIGHT], dt_s, active);
+            m_rightCtrl->updateFromShm(state.controllers[ZH_HAND_RIGHT], dt_s, active);
         }
 
         next_tick += kPeriod;
@@ -108,4 +108,4 @@ void ServerDriver::posePumpLoop() {
 #endif
 }
 
-} // namespace freehands
+} // namespace zerohmd

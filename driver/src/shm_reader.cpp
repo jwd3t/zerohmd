@@ -9,7 +9,7 @@
 #include <windows.h>
 #endif
 
-namespace freehands {
+namespace zerohmd {
 
 int64_t qpcNowUs() {
 #ifdef _WIN32
@@ -136,16 +136,16 @@ bool ShmReader::tryAttach() {
     if (!hMap) {
         return false;
     }
-    void* ptr = MapViewOfFile(hMap, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(FhSharedState));
+    void* ptr = MapViewOfFile(hMap, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(ZhSharedState));
     if (!ptr) {
-        ptr = MapViewOfFile(hMap, FILE_MAP_READ, 0, 0, sizeof(FhSharedState));
+        ptr = MapViewOfFile(hMap, FILE_MAP_READ, 0, 0, sizeof(ZhSharedState));
     }
     if (!ptr) {
         CloseHandle(hMap);
         return false;
     }
     m_hMapFile = hMap;
-    m_view = static_cast<FhSharedState*>(ptr);
+    m_view = static_cast<ZhSharedState*>(ptr);
     return true;
 #else
     return false;
@@ -165,11 +165,11 @@ void ShmReader::detach() {
 #endif
 }
 
-bool ShmReader::readLatest(FhSharedState& out_state) {
+bool ShmReader::readLatest(ZhSharedState& out_state) {
     if (!m_view && !tryAttach()) {
         return false;
     }
-    const volatile FhSharedState* src = m_view;
+    const volatile ZhSharedState* src = m_view;
 
     for (int attempt = 0; attempt < 5; ++attempt) {
         const uint64_t seq1 = src->seq;
@@ -177,12 +177,12 @@ bool ShmReader::readLatest(FhSharedState& out_state) {
         if ((seq1 & 1ULL) != 0ULL) {
             continue; // Writer currently updating
         }
-        std::memcpy(&out_state, const_cast<const FhSharedState*>(m_view), sizeof(FhSharedState));
+        std::memcpy(&out_state, const_cast<const ZhSharedState*>(m_view), sizeof(ZhSharedState));
         std::atomic_thread_fence(std::memory_order_acquire);
         const uint64_t seq2 = src->seq;
 
         if (seq1 == seq2) {
-            return (out_state.magic == FH_IPC_MAGIC) && (out_state.version == FH_IPC_VERSION);
+            return (out_state.magic == ZH_IPC_MAGIC) && (out_state.version == ZH_IPC_VERSION);
         }
     }
     return false;
@@ -192,12 +192,12 @@ void ShmReader::writeHapticPulse(int hand_index, float amplitude, float duration
     if (!m_view) {
         return;
     }
-    if (hand_index == FH_HAND_LEFT) {
+    if (hand_index == ZH_HAND_LEFT) {
         m_view->haptics.left_amplitude = amplitude;
         m_view->haptics.left_duration_s = duration_s;
         std::atomic_thread_fence(std::memory_order_release);
         m_view->haptics.left_seq = ++m_leftHapticSeq;
-    } else if (hand_index == FH_HAND_RIGHT) {
+    } else if (hand_index == ZH_HAND_RIGHT) {
         m_view->haptics.right_amplitude = amplitude;
         m_view->haptics.right_duration_s = duration_s;
         std::atomic_thread_fence(std::memory_order_release);
@@ -205,4 +205,4 @@ void ShmReader::writeHapticPulse(int hand_index, float amplitude, float duration
     }
 }
 
-} // namespace freehands
+} // namespace zerohmd

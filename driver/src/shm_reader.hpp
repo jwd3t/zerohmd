@@ -4,9 +4,9 @@
 #include <cstdint>
 #include <string>
 
-#include "freehands_ipc.h"
+#include "zerohmd_ipc.h"
 
-namespace freehands {
+namespace zerohmd {
 
 struct ExtrapolatedPose {
     std::array<double, 3> pos;
@@ -37,7 +37,7 @@ ExtrapolatedPose extrapolatePose(
 
 class ShmReader {
 public:
-    explicit ShmReader(std::string shm_name = FH_SHM_NAME_A);
+    explicit ShmReader(std::string shm_name = ZH_SHM_NAME_A);
     ~ShmReader();
 
     ShmReader(const ShmReader&) = delete;
@@ -48,7 +48,7 @@ public:
     bool isAttached() const;
 
     // Lock-free Seqlock snapshot read. Returns true if a consistent active frame was read.
-    bool readLatest(FhSharedState& out_state);
+    bool readLatest(ZhSharedState& out_state);
 
     // Reverse haptic pulse notification (Driver -> Python Studio/HUD).
     void writeHapticPulse(int hand_index, float amplitude, float duration_s);
@@ -56,9 +56,9 @@ public:
 private:
     std::string m_shmName;
     void* m_hMapFile = nullptr;
-    FhSharedState* m_view = nullptr;
+    ZhSharedState* m_view = nullptr;
     uint64_t m_leftHapticSeq = 0;
     uint64_t m_rightHapticSeq = 0;
 };
 
-} // namespace freehands
+} // namespace zerohmd

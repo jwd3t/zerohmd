@@ -5,12 +5,12 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from freehands.config.models import CalibrationConfig, CameraCurveConfig, GestureConfig
-from freehands.control.camera_curves import HeadCameraController, apply_nonlinear_curve
-from freehands.control.gesture_engine import AerialJoystick, HandGestureEngine, SchmittTrigger
-from freehands.control.pipeline import map_desk_hand_to_vr, map_hand_ergonomic_to_vr
-from freehands.tracking.math3d import quat_from_euler_yxz, quat_rotate_vec
-from freehands.tracking.skeleton_solver import FINGER_LANDMARK_CHAINS
+from zerohmd.config.models import CalibrationConfig, CameraCurveConfig, GestureConfig
+from zerohmd.control.camera_curves import HeadCameraController, apply_nonlinear_curve
+from zerohmd.control.gesture_engine import AerialJoystick, HandGestureEngine, SchmittTrigger
+from zerohmd.control.pipeline import map_desk_hand_to_vr, map_hand_ergonomic_to_vr
+from zerohmd.tracking.math3d import quat_from_euler_yxz, quat_rotate_vec
+from zerohmd.tracking.skeleton_solver import FINGER_LANDMARK_CHAINS
 
 
 def test_schmitt_trigger_blocks_jitter_oscillation() -> None:

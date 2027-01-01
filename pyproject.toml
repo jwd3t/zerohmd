@@ -1,5 +1,5 @@
 [project]
-name = "free-hands"
+name = "zerohmd"
 version = "0.1.0"
 description = "100% local webcam 6DoF Hand & Face MoCap Engine + Native C++20 SteamVR OpenVR Driver"
 readme = "README.md"
@@ -30,10 +30,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jwd3t/free-hands"
-Repository = "https://github.com/jwd3t/free-hands"
-Issues = "https://github.com/jwd3t/free-hands/issues"
-Changelog = "https://github.com/jwd3t/free-hands/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/jwd3t/zerohmd"
+Repository = "https://github.com/jwd3t/zerohmd"
+Issues = "https://github.com/jwd3t/zerohmd/issues"
+Changelog = "https://github.com/jwd3t/zerohmd/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 depth = [
@@ -46,15 +46,15 @@ dev = [
 ]
 
 [project.scripts]
-freehands = "freehands.main:main"
-freehands-steamvr = "freehands.tools_entry:main"
+zerohmd = "zerohmd.main:main"
+zerohmd-steamvr = "zerohmd.tools_entry:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["engine/freehands"]
+packages = ["engine/zerohmd"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

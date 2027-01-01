@@ -7,9 +7,9 @@
 
 #include <openvr_driver.h>
 
-#include "freehands_ipc.h"
+#include "zerohmd_ipc.h"
 
-namespace freehands {
+namespace zerohmd {
 
 class VirtualHmdDevice final : public vr::ITrackedDeviceServerDriver, public vr::IVRDisplayComponent {
 public:
@@ -49,10 +49,10 @@ public:
     }
 
     // Called at 90 Hz from ServerDriver pose pump
-    void updateFromShm(const FhHmdState& state, double dt_s, bool engine_active);
+    void updateFromShm(const ZhHmdState& state, double dt_s, bool engine_active);
 
 private:
-    std::string m_serialNumber = "FH_VIRTUAL_HMD_001";
+    std::string m_serialNumber = "ZH_VIRTUAL_HMD_001";
     vr::TrackedDeviceIndex_t m_objectId = vr::k_unTrackedDeviceIndexInvalid;
     vr::PropertyContainerHandle_t m_props = vr::k_ulInvalidPropertyContainer;
 
@@ -70,4 +70,4 @@ private:
     std::array<double, 4> m_smoothRot{1.0, 0.0, 0.0, 0.0};
 };
 
-} // namespace freehands
+} // namespace zerohmd

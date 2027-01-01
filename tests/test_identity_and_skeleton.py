@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from freehands.tracking.hand_tracker import HandDetection
-from freehands.tracking.identity_tracker import HandIdentityTracker
-from freehands.tracking.skeleton_solver import (
+from zerohmd.tracking.hand_tracker import HandDetection
+from zerohmd.tracking.identity_tracker import HandIdentityTracker
+from zerohmd.tracking.skeleton_solver import (
     BONE_COUNT,
     FINGER_LANDMARK_CHAINS,
     compute_finger_curls_and_splays,

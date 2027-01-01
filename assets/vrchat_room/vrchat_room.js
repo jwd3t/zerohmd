@@ -266,7 +266,7 @@ function makeDebugHand(hexColor) {
 const debugHands = [makeDebugHand(0x22d3ee), makeDebugHand(0xf59e0b)];
 
 // --- High-Precision 3D Articulated Floating VR Hands (Invisible Body Mode — Default!) ---
-// Matches Free-Hands canonical local hand frame exactly:
+// Matches ZeroHMD canonical local hand frame exactly:
 //   Origin = Wrist (0,0,0) | +Y = Fingers | -Z = Palm | +X = Thumb->Pinky (Right) / Pinky->Thumb (Left)
 function buildFloatingHand(isRight) {
   const sign = isRight ? 1.0 : -1.0;
@@ -662,7 +662,7 @@ function attachKawaiiNekoAccessories(vrm) {
 let avatarEyeHeight = 1.48;
 let armLens = { left: [0.24, 0.23], right: [0.24, 0.23] };
 
-// Exact proper SO(3) calibration rotations mapping Free-Hands wrist neutral (+Y fingers, -Z palm)
+// Exact proper SO(3) calibration rotations mapping ZeroHMD wrist neutral (+Y fingers, -Z palm)
 // to VRM 1.0 normalized T-pose hand bones (Right: -X fingers, -Y palm, +Z thumb; Left: +X fingers, -Y palm, +Z thumb)
 const Q_HAND_ALIGN_RIGHT = new THREE.Quaternion().setFromRotationMatrix(
   new THREE.Matrix4().set(
@@ -939,7 +939,7 @@ const smFingerSplays = [
 ];
 const smBlendshapes = {};
 
-window.updateFreeHandsState = function (state) {
+window.updateZeroHmdState = function (state) {
   latestState = state;
   lastStateArrivalSec = performance.now() * 0.001;
 };

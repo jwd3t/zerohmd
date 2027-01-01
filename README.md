@@ -1,7 +1,7 @@
-# Free-Hands
+# ZeroHMD
 
-[![CI](https://github.com/jwd3t/free-hands/actions/workflows/ci.yml/badge.svg)](https://github.com/jwd3t/free-hands/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/jwd3t/free-hands)](https://github.com/jwd3t/free-hands/releases)
+[![CI](https://github.com/jwd3t/zerohmd/actions/workflows/ci.yml/badge.svg)](https://github.com/jwd3t/zerohmd/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jwd3t/zerohmd)](https://github.com/jwd3t/zerohmd/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6.svg)](#requirements)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB.svg)](#quick-start)
@@ -13,7 +13,7 @@
 
 ## Overview
 
-Free-Hands bridges a regular USB webcam into SteamVR and OpenXR applications by emulating:
+ZeroHMD bridges a regular USB webcam into SteamVR and OpenXR applications by emulating:
 
 - **1 Virtual HMD** (`IVRDisplayComponent`, null-style single-eye VR View support for 2D monitors)
 - **2 Valve Index Knuckles Controllers** with full **31-bone OpenVR skeletal hand tracking** (`XR_EXT_hand_tracking` compatible), analog trigger & grip, thumbstick, buttons, and reverse haptic feedback
@@ -36,8 +36,8 @@ Everything runs locally on your PC with zero cloud dependencies after initial mo
   - **Optional Neural Depth Refinement:** Depth-Anything-V2 Small via ONNX Runtime DirectML with selectable DXGI GPU adapter (run on an integrated iGPU to keep 0 MB VRAM overhead on your discrete GPU).
 - **Visual Hand-Guided Calibration Wizard**
   - Side-view and top-down anatomical 5-finger hand illustrations plus live translucent hand silhouette overlays and real-time elevation gauging.
-- **Lock-Free 90 Hz Shared Memory IPC (`driver_freehands.dll`)**
-  - `#pragma pack(push, 8)` 2376-byte Seqlock memory contract (`Local\FreeHands_VR_SharedMem_v1`) with QueryPerformanceCounter (QPC) microsecond timestamps and reverse haptic event ring buffer.
+- **Lock-Free 90 Hz Shared Memory IPC (`driver_zerohmd.dll`)**
+  - `#pragma pack(push, 8)` 2376-byte Seqlock memory contract (`Local\ZeroHMD_VR_SharedMem_v1`) with QueryPerformanceCounter (QPC) microsecond timestamps and reverse haptic event ring buffer.
 
 ---
 
@@ -49,9 +49,9 @@ flowchart LR
     MP --> CV["6-Point Rigid Palm PnP\n+ Kabsch SO(3) Fusion\n+ Sagittal Finger Solver"]
     CV --> DSP["Identity Tracker\n+ 6-State Kalman\n+ One Euro Filter"]
     DSP --> CTRL["Desk Mouse-Look / TrackIR Curves\n+ Schmitt Gesture Engine\n+ 31-Bone OpenVR Skeleton"]
-    CTRL --> UI["Free-Hands Studio\n(PySide6 + WebGL 3D Sandbox)"]
-    CTRL --> SHM["Seqlock Shared Memory\nLocal\\FreeHands_VR_SharedMem_v1\n(2376 bytes + Reverse Haptics)"]
-    SHM --> DRV["Native C++20 Driver\ndriver_freehands.dll\n(90 Hz LERP/SLERP)"]
+    CTRL --> UI["ZeroHMD Studio\n(PySide6 + WebGL 3D Sandbox)"]
+    CTRL --> SHM["Seqlock Shared Memory\nLocal\\ZeroHMD_VR_SharedMem_v1\n(2376 bytes + Reverse Haptics)"]
+    SHM --> DRV["Native C++20 Driver\ndriver_zerohmd.dll\n(90 Hz LERP/SLERP)"]
     DRV --> SVR["SteamVR / OpenXR\nPCVR Games"]
 ```
 
@@ -72,8 +72,8 @@ flowchart LR
 ### 1. Clone & Install Python Engine
 
 ```powershell
-git clone https://github.com/jwd3t/free-hands.git
-cd free-hands
+git clone https://github.com/jwd3t/zerohmd.git
+cd zerohmd
 uv sync
 ```
 
@@ -83,12 +83,12 @@ uv sync
 uv sync --extra depth
 ```
 
-### 2. Launch Free-Hands Studio
+### 2. Launch ZeroHMD Studio
 
-Double-click **`run_freehands.bat`** or run:
+Double-click **`run_zerohmd.bat`** or run:
 
 ```powershell
-uv run freehands
+uv run zerohmd
 ```
 
 On first launch, MediaPipe `hand_landmarker.task` and `face_landmarker.task` are downloaded automatically into `models/` and cached for offline use.
@@ -104,22 +104,22 @@ On first launch, MediaPipe `hand_landmarker.task` and `face_landmarker.task` are
 
 ## Installing the SteamVR Driver
 
-You can either download the prebuilt `driver_freehands-win64.zip` from the [Releases](https://github.com/jwd3t/free-hands/releases) page (extracting the `freehands/` folder into `driver/build/freehands/`) or build it from source below.
+You can either download the prebuilt `driver_zerohmd-win64.zip` from the [Releases](https://github.com/jwd3t/zerohmd/releases) page (extracting the `zerohmd/` folder into `driver/build/zerohmd/`) or build it from source below.
 
 Then register it safely with SteamVR (automatically backs up your `steamvr.vrsettings`):
 
-- **Via GUI:** Open the **`Driver SteamVR`** tab in Free-Hands Studio and click **`Instalar Driver en SteamVR`**.
+- **Via GUI:** Open the **`Driver SteamVR`** tab in ZeroHMD Studio and click **`Instalar Driver en SteamVR`**.
 - **Via CLI:**
 
 ```powershell
-uv run freehands-steamvr status
-uv run freehands-steamvr install
+uv run zerohmd-steamvr status
+uv run zerohmd-steamvr install
 ```
 
 To cleanly uninstall and restore your original SteamVR configuration:
 
 ```powershell
-uv run freehands-steamvr uninstall
+uv run zerohmd-steamvr uninstall
 ```
 
 ---
@@ -159,8 +159,8 @@ cmake --build driver/build --config Release
 ```
 
 This produces:
-- Staged SteamVR driver package: `driver/build/freehands/bin/win64/driver_freehands.dll`
-- Native C++ unit & cross-process SHM test runner: `driver/build/Release/freehands_driver_tests.exe`
+- Staged SteamVR driver package: `driver/build/zerohmd/bin/win64/driver_zerohmd.dll`
+- Native C++ unit & cross-process SHM test runner: `driver/build/Release/zerohmd_driver_tests.exe`
 
 ---
 
@@ -177,7 +177,7 @@ uv run ruff check engine/ tests/ tools/
 uv run pytest tests/ -v
 
 # Run native C++20 driver core & 50k Seqlock concurrency tests
-.\driver\build\Release\freehands_driver_tests.exe
+.\driver\build\Release\zerohmd_driver_tests.exe
 ```
 
 ---
@@ -185,15 +185,15 @@ uv run pytest tests/ -v
 ## Project Structure
 
 ```text
-free-hands/
+zerohmd/
 ├── assets/vrchat_room/     # Local offline Three.js + three-vrm WebGL 3D sandbox & floating hands
 ├── driver/                 # Native C++20 SteamVR OpenVR driver (HMD + 2x Index Knuckles)
-├── engine/freehands/       # Python MoCap engine (capture, tracking, DSP, gestures, IPC, PySide6 UI)
-├── shared/freehands_ipc.h  # Shared C/Python 2376-byte Seqlock binary ABI contract
+├── engine/zerohmd/       # Python MoCap engine (capture, tracking, DSP, gestures, IPC, PySide6 UI)
+├── shared/zerohmd_ipc.h  # Shared C/Python 2376-byte Seqlock binary ABI contract
 ├── tests/                  # Automated Python & cross-process IPC test suite
 ├── tools/steamvr_setup.py  # Safe SteamVR driver installer/uninstaller with config backup
 ├── pyproject.toml          # Python project configuration & entry points
-└── run_freehands.bat       # Windows quick launcher
+└── run_zerohmd.bat       # Windows quick launcher
 ```
 
 ---

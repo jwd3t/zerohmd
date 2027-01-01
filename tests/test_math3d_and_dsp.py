@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from freehands.dsp.kalman_hand import HandKalmanFilter
-from freehands.dsp.one_euro import OneEuroQuat, OneEuroVec3
-from freehands.tracking.math3d import (
+from zerohmd.dsp.kalman_hand import HandKalmanFilter
+from zerohmd.dsp.one_euro import OneEuroQuat, OneEuroVec3
+from zerohmd.tracking.math3d import (
     R_CAM_UNMIRRORED_TO_VR,
     euler_yxz_from_matrix,
     mat_to_quat,

@@ -8,42 +8,42 @@ import math
 import subprocess
 from pathlib import Path
 
-from freehands.ipc.shm_writer import (
-    FH_BTN_A_CLICK,
-    FH_BTN_TRIGGER_CLICK,
-    FH_FLAG_ACTIVE,
-    FH_FLAG_CALIBRATED,
-    FH_HAND_RIGHT,
-    FH_IPC_MAGIC,
-    FH_IPC_VERSION,
-    FhBoneTransform,
-    FhControllerState,
-    FhHapticFeedback,
-    FhHmdState,
-    FhSharedState,
+from zerohmd.ipc.shm_writer import (
+    ZH_BTN_A_CLICK,
+    ZH_BTN_TRIGGER_CLICK,
+    ZH_FLAG_ACTIVE,
+    ZH_FLAG_CALIBRATED,
+    ZH_HAND_RIGHT,
+    ZH_IPC_MAGIC,
+    ZH_IPC_VERSION,
     ShmWriter,
+    ZhBoneTransform,
+    ZhControllerState,
+    ZhHapticFeedback,
+    ZhHmdState,
+    ZhSharedState,
     qpc_now_us,
 )
 
 
 def test_python_ctypes_abi_matches_c_header() -> None:
-    assert ctypes.sizeof(FhBoneTransform) == 32
-    assert ctypes.sizeof(FhHmdState) == 88
-    assert ctypes.sizeof(FhControllerState) == 1112
-    assert ctypes.sizeof(FhHapticFeedback) == 32
-    assert ctypes.sizeof(FhSharedState) == 2376
-    assert FhSharedState.seq.offset == 8
-    assert FhSharedState.hmd.offset == 32
-    assert FhSharedState.controllers.offset == 120
-    assert FhSharedState.haptics.offset == 2344
+    assert ctypes.sizeof(ZhBoneTransform) == 32
+    assert ctypes.sizeof(ZhHmdState) == 88
+    assert ctypes.sizeof(ZhControllerState) == 1112
+    assert ctypes.sizeof(ZhHapticFeedback) == 32
+    assert ctypes.sizeof(ZhSharedState) == 2376
+    assert ZhSharedState.seq.offset == 8
+    assert ZhSharedState.hmd.offset == 32
+    assert ZhSharedState.controllers.offset == 120
+    assert ZhSharedState.haptics.offset == 2344
 
 
 def test_live_cross_process_python_to_cpp_shared_memory_and_reverse_haptics() -> None:
     repo_root = Path(__file__).resolve().parents[1]
-    cpp_test_exe = repo_root / "driver" / "build" / "Release" / "freehands_driver_tests.exe"
+    cpp_test_exe = repo_root / "driver" / "build" / "Release" / "zerohmd_driver_tests.exe"
     assert cpp_test_exe.exists(), f"Build C++ driver first: missing {cpp_test_exe}"
 
-    shm_name = "Local\\FreeHands_PyTest_CrossProcess_v1"
+    shm_name = "Local\\ZeroHMD_PyTest_CrossProcess_v1"
     bones_l = [((0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0)) for _ in range(31)]
     bones_r = [((0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0)) for _ in range(31)]
     bones_r[30] = ((0.1234, 0.05, -0.02), (1.0, 0.0, 0.0, 0.0))
@@ -51,7 +51,7 @@ def test_live_cross_process_python_to_cpp_shared_memory_and_reverse_haptics() ->
     with ShmWriter(shm_name) as writer:
         writer.write_frame(
             timestamp_qpc_us=qpc_now_us(),
-            flags=FH_FLAG_ACTIVE | FH_FLAG_CALIBRATED,
+            flags=ZH_FLAG_ACTIVE | ZH_FLAG_CALIBRATED,
             hmd_pos=(0.05, 1.72, -0.10),
             hmd_rot_wxyz=(1.0, 0.0, 0.0, 0.0),
             hmd_vel=(0.0, 0.0, 0.0),
@@ -83,7 +83,7 @@ def test_live_cross_process_python_to_cpp_shared_memory_and_reverse_haptics() ->
                     "thumbstick_x": 0.5,
                     "thumbstick_y": -0.5,
                     "confidence": 0.99,
-                    "buttons": FH_BTN_TRIGGER_CLICK | FH_BTN_A_CLICK,
+                    "buttons": ZH_BTN_TRIGGER_CLICK | ZH_BTN_A_CLICK,
                     "connected": True,
                     "bones": bones_r,
                 },
@@ -98,17 +98,17 @@ def test_live_cross_process_python_to_cpp_shared_memory_and_reverse_haptics() ->
             check=True,
         )
         data = json.loads(proc.stdout.strip())
-        assert data["magic"] == FH_IPC_MAGIC
-        assert data["version"] == FH_IPC_VERSION
-        assert data["flags"] == (FH_FLAG_ACTIVE | FH_FLAG_CALIBRATED)
+        assert data["magic"] == ZH_IPC_MAGIC
+        assert data["version"] == ZH_IPC_VERSION
+        assert data["flags"] == (ZH_FLAG_ACTIVE | ZH_FLAG_CALIBRATED)
         assert math.isclose(data["hmd_y"], 1.72, abs_tol=1e-5)
         assert math.isclose(data["r_trigger"], 0.875, abs_tol=1e-5)
-        assert data["r_buttons"] == (FH_BTN_TRIGGER_CLICK | FH_BTN_A_CLICK)
+        assert data["r_buttons"] == (ZH_BTN_TRIGGER_CLICK | ZH_BTN_A_CLICK)
         assert math.isclose(data["r_bone30_x"], 0.1234, abs_tol=1e-4)
 
         # Verify reverse haptic pulse written by C++ back to Python!
         pulses = writer.poll_haptics()
         assert len(pulses) == 1
-        assert pulses[0].hand == FH_HAND_RIGHT
+        assert pulses[0].hand == ZH_HAND_RIGHT
         assert math.isclose(pulses[0].amplitude, 0.75, abs_tol=1e-4)
         assert math.isclose(pulses[0].duration_s, 0.12, abs_tol=1e-4)

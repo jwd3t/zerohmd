@@ -1,6 +1,6 @@
-# Contributing to Free-Hands
+# Contributing to ZeroHMD
 
-Thank you for your interest in contributing to **Free-Hands**!
+Thank you for your interest in contributing to **ZeroHMD**!
 
 ## Development Setup
 
@@ -22,7 +22,7 @@ Run all linters and tests before opening a pull request:
 ```powershell
 uv run ruff check engine/ tests/ tools/
 uv run pytest tests/ -v
-.\driver\build\Release\freehands_driver_tests.exe
+.\driver\build\Release\zerohmd_driver_tests.exe
 ```
 
 ## Commit Message Convention
@@ -45,4 +45,4 @@ Common types:
 
 ## Versioning & Releases
 
-Free-Hands follows [Semantic Versioning](https://semver.org/) and maintains a [Keep a Changelog](CHANGELOG.md) file.
+ZeroHMD follows [Semantic Versioning](https://semver.org/) and maintains a [Keep a Changelog](CHANGELOG.md) file.

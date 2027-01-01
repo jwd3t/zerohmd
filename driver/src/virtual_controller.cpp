@@ -2,11 +2,11 @@
 
 #include "shm_reader.hpp"
 
-namespace freehands {
+namespace zerohmd {
 
 VirtualControllerDevice::VirtualControllerDevice(bool is_right)
     : m_isRight(is_right),
-      m_serialNumber(is_right ? "FH_KNUCKLES_RIGHT_001" : "FH_KNUCKLES_LEFT_001") {
+      m_serialNumber(is_right ? "ZH_KNUCKLES_RIGHT_001" : "ZH_KNUCKLES_LEFT_001") {
     m_lastPose.poseIsValid = true;
     m_lastPose.result = vr::TrackingResult_Running_OK;
     m_lastPose.deviceIsConnected = true;
@@ -28,8 +28,8 @@ vr::EVRInitError VirtualControllerDevice::Activate(uint32_t unObjectId) {
     m_props = vr::VRProperties()->TrackedDeviceToPropertyContainer(m_objectId);
 
     auto* props = vr::VRProperties();
-    props->SetStringProperty(m_props, vr::Prop_ModelNumber_String, "Free-Hands Knuckles");
-    props->SetStringProperty(m_props, vr::Prop_ManufacturerName_String, "FreeHands");
+    props->SetStringProperty(m_props, vr::Prop_ModelNumber_String, "ZeroHMD Knuckles");
+    props->SetStringProperty(m_props, vr::Prop_ManufacturerName_String, "ZeroHMD");
     props->SetStringProperty(m_props, vr::Prop_ControllerType_String, "knuckles");
     props->SetStringProperty(
         m_props,
@@ -102,7 +102,7 @@ vr::EVRInitError VirtualControllerDevice::Activate(uint32_t unObjectId) {
         "/pose/raw",
         vr::VRSkeletalTracking_Full,
         m_defaultBones.data(),
-        FH_MAX_BONES,
+        ZH_MAX_BONES,
         &m_skeletonHandle
     );
 
@@ -128,7 +128,7 @@ vr::DriverPose_t VirtualControllerDevice::GetPose() {
 }
 
 void VirtualControllerDevice::updateFromShm(
-    const FhControllerState& state, double dt_s, bool engine_active
+    const ZhControllerState& state, double dt_s, bool engine_active
 ) {
     if (m_objectId == vr::k_unTrackedDeviceIndexInvalid) {
         return;
@@ -187,33 +187,33 @@ void VirtualControllerDevice::updateFromShm(
     auto* input = vr::VRDriverInput();
     const uint32_t b = state.buttons;
     input->UpdateScalarComponent(m_triggerVal, state.trigger, 0.0);
-    input->UpdateBooleanComponent(m_triggerClick, (b & FH_BTN_TRIGGER_CLICK) != 0, 0.0);
-    input->UpdateBooleanComponent(m_triggerTouch, (b & FH_BTN_TRIGGER_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_triggerClick, (b & ZH_BTN_TRIGGER_CLICK) != 0, 0.0);
+    input->UpdateBooleanComponent(m_triggerTouch, (b & ZH_BTN_TRIGGER_TOUCH) != 0, 0.0);
 
     input->UpdateScalarComponent(m_gripVal, state.grip, 0.0);
     input->UpdateScalarComponent(m_gripForce, state.grip > 0.7f ? (state.grip - 0.7f) / 0.3f : 0.0f, 0.0);
-    input->UpdateBooleanComponent(m_gripTouch, (b & FH_BTN_GRIP_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_gripTouch, (b & ZH_BTN_GRIP_TOUCH) != 0, 0.0);
 
     input->UpdateScalarComponent(m_stickX, state.thumbstick_x, 0.0);
     input->UpdateScalarComponent(m_stickY, state.thumbstick_y, 0.0);
-    input->UpdateBooleanComponent(m_stickClick, (b & FH_BTN_THUMBSTICK_CLICK) != 0, 0.0);
-    input->UpdateBooleanComponent(m_stickTouch, (b & FH_BTN_THUMBSTICK_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_stickClick, (b & ZH_BTN_THUMBSTICK_CLICK) != 0, 0.0);
+    input->UpdateBooleanComponent(m_stickTouch, (b & ZH_BTN_THUMBSTICK_TOUCH) != 0, 0.0);
 
     input->UpdateScalarComponent(m_trackpadX, state.trackpad_x, 0.0);
     input->UpdateScalarComponent(m_trackpadY, state.trackpad_y, 0.0);
     input->UpdateScalarComponent(m_trackpadForce, 0.0f, 0.0);
-    input->UpdateBooleanComponent(m_trackpadTouch, (b & FH_BTN_TRACKPAD_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_trackpadTouch, (b & ZH_BTN_TRACKPAD_TOUCH) != 0, 0.0);
 
-    input->UpdateBooleanComponent(m_aClick, (b & FH_BTN_A_CLICK) != 0, 0.0);
-    input->UpdateBooleanComponent(m_aTouch, (b & FH_BTN_A_TOUCH) != 0, 0.0);
-    input->UpdateBooleanComponent(m_bClick, (b & FH_BTN_B_CLICK) != 0, 0.0);
-    input->UpdateBooleanComponent(m_bTouch, (b & FH_BTN_B_TOUCH) != 0, 0.0);
-    input->UpdateBooleanComponent(m_sysClick, (b & FH_BTN_SYSTEM_CLICK) != 0, 0.0);
-    input->UpdateBooleanComponent(m_sysTouch, (b & FH_BTN_SYSTEM_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_aClick, (b & ZH_BTN_A_CLICK) != 0, 0.0);
+    input->UpdateBooleanComponent(m_aTouch, (b & ZH_BTN_A_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_bClick, (b & ZH_BTN_B_CLICK) != 0, 0.0);
+    input->UpdateBooleanComponent(m_bTouch, (b & ZH_BTN_B_TOUCH) != 0, 0.0);
+    input->UpdateBooleanComponent(m_sysClick, (b & ZH_BTN_SYSTEM_CLICK) != 0, 0.0);
+    input->UpdateBooleanComponent(m_sysTouch, (b & ZH_BTN_SYSTEM_TOUCH) != 0, 0.0);
 
     if (state.skeleton_valid != 0 && m_skeletonHandle != vr::k_ulInvalidInputComponentHandle) {
         const double aBone = expSmoothAlpha(1.0 / 90.0, 0.024);
-        for (int i = 0; i < FH_MAX_BONES; ++i) {
+        for (int i = 0; i < ZH_MAX_BONES; ++i) {
             const auto& src = state.bones[i];
             if (!m_bonesSmoothInit) {
                 m_smoothBones[i].position = {src.pos[0], src.pos[1], src.pos[2], src.pos[3]};
@@ -241,12 +241,12 @@ void VirtualControllerDevice::updateFromShm(
         }
         m_bonesSmoothInit = true;
         input->UpdateSkeletonComponent(
-            m_skeletonHandle, vr::VRSkeletalMotionRange_WithoutController, m_smoothBones.data(), FH_MAX_BONES
+            m_skeletonHandle, vr::VRSkeletalMotionRange_WithoutController, m_smoothBones.data(), ZH_MAX_BONES
         );
         input->UpdateSkeletonComponent(
-            m_skeletonHandle, vr::VRSkeletalMotionRange_WithController, m_smoothBones.data(), FH_MAX_BONES
+            m_skeletonHandle, vr::VRSkeletalMotionRange_WithController, m_smoothBones.data(), ZH_MAX_BONES
         );
     }
 }
 
-} // namespace freehands
+} // namespace zerohmd

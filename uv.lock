@@ -147,46 +147,6 @@ wheels = [
 ]
 
 [[package]]
-name = "free-hands"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "mediapipe" },
-    { name = "numpy" },
-    { name = "opencv-python" },
-    { name = "pynput" },
-    { name = "pyopengl" },
-    { name = "pyside6" },
-    { name = "scipy" },
-]
-
-[package.optional-dependencies]
-depth = [
-    { name = "huggingface-hub" },
-    { name = "onnxruntime-directml" },
-]
-dev = [
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "huggingface-hub", marker = "extra == 'depth'", specifier = ">=0.25.0" },
-    { name = "mediapipe", specifier = ">=0.10.20" },
-    { name = "numpy", specifier = ">=1.26.4,<2.3" },
-    { name = "onnxruntime-directml", marker = "extra == 'depth'", specifier = ">=1.19.0" },
-    { name = "opencv-python", specifier = ">=4.10.0" },
-    { name = "pynput", specifier = ">=1.7.7" },
-    { name = "pyopengl", specifier = ">=3.1.7" },
-    { name = "pyside6", specifier = ">=6.7.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.7.0" },
-    { name = "scipy", specifier = ">=1.13.0" },
-]
-provides-extras = ["depth", "dev"]
-
-[[package]]
 name = "fsspec"
 version = "2026.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -891,3 +851,43 @@ sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
 ]
+
+[[package]]
+name = "zerohmd"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "mediapipe" },
+    { name = "numpy" },
+    { name = "opencv-python" },
+    { name = "pynput" },
+    { name = "pyopengl" },
+    { name = "pyside6" },
+    { name = "scipy" },
+]
+
+[package.optional-dependencies]
+depth = [
+    { name = "huggingface-hub" },
+    { name = "onnxruntime-directml" },
+]
+dev = [
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "huggingface-hub", marker = "extra == 'depth'", specifier = ">=0.25.0" },
+    { name = "mediapipe", specifier = ">=0.10.20" },
+    { name = "numpy", specifier = ">=1.26.4,<2.3" },
+    { name = "onnxruntime-directml", marker = "extra == 'depth'", specifier = ">=1.19.0" },
+    { name = "opencv-python", specifier = ">=4.10.0" },
+    { name = "pynput", specifier = ">=1.7.7" },
+    { name = "pyopengl", specifier = ">=3.1.7" },
+    { name = "pyside6", specifier = ">=6.7.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.0" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.7.0" },
+    { name = "scipy", specifier = ">=1.13.0" },
+]
+provides-extras = ["depth", "dev"]

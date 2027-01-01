@@ -5,7 +5,7 @@
 #include "server_driver.hpp"
 
 namespace {
-freehands::ServerDriver g_serverDriver;
+zerohmd::ServerDriver g_serverDriver;
 }
 
 extern "C" __declspec(dllexport) void* HmdDriverFactory(const char* pInterfaceName, int* pReturnCode) {

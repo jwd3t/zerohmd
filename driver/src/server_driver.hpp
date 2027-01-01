@@ -10,7 +10,7 @@
 #include "virtual_controller.hpp"
 #include "virtual_hmd.hpp"
 
-namespace freehands {
+namespace zerohmd {
 
 class ServerDriver final : public vr::IServerTrackedDeviceProvider {
 public:
@@ -37,4 +37,4 @@ private:
     std::thread m_poseThread;
 };
 
-} // namespace freehands
+} // namespace zerohmd

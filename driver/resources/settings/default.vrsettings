@@ -1,5 +1,5 @@
 {
-  "driver_freehands": {
+  "driver_zerohmd": {
     "enable": true,
     "renderWidth": 1920,
     "renderHeight": 1080,
