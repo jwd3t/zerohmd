@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free-Hands VRChat Test Room</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1120; font-family: 'Segoe UI', sans-serif; color: #e2e8f0; }
+    #canvas-host { width: 100%; height: 100%; position: relative; }
+    #overlay-badge {
+      position: absolute; top: 10px; left: 12px; z-index: 10;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    #overlay-badge .accent { color: #38bdf8; font-weight: 700; }
+    #overlay-score {
+      position: absolute; top: 10px; right: 12px; z-index: 10;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(74, 222, 128, 0.45);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #4ade80;
+      pointer-events: none;
+    }
+    #loading {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(11, 17, 32, 0.90); z-index: 20; font-size: 15px; color: #38bdf8;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/",
+        "@pixiv/three-vrm": "./vendor/three-vrm.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-host">
+    <div id="overlay-badge"><span class="accent">1ª Persona</span> · Espejo ALTA · Manos Flotantes (Sin Cuerpo)</div>
+    <div id="overlay-score">Impactos: 0</div>
+    <div id="loading" style="display: none;">Cargando avatar 3D VRM...</div>
+  </div>
+  <script type="module" src="./vrchat_room.js"></script>
+</body>
+</html>
