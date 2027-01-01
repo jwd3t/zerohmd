@@ -1,0 +1,14 @@
+{
+  "driver_freehands": {
+    "enable": true,
+    "renderWidth": 1920,
+    "renderHeight": 1080,
+    "displayFrequency": 90.0,
+    "secondsFromVsyncToPhotons": 0.0111,
+    "ipdMeters": 0.063,
+    "horizontalFovDeg": 100.0,
+    "enableVirtualHmd": true,
+    "enableVirtualControllers": true,
+    "controllerProfile": "knuckles"
+  }
+}
