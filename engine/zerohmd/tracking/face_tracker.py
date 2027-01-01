@@ -51,6 +51,32 @@ class FaceTrackingResult:
     blendshapes: dict[str, float]
 
 
+def facial_matrix_to_world_rot(
+    mat_4x4: np.ndarray,
+    camera_pitch_deg: float,
+    mirrored_input: bool = True,
+) -> np.ndarray:
+    """Convert MediaPipe's 478-point dense facial_transformation_matrix to OpenVR world quat.
+
+    MediaPipe computes a full 478-vertex canonical mesh Procrustes fit (immune to eye blinking,
+    talking, and 6-point PnP jitter). Conjugating by S_z = diag(1, 1, -1) (mirrored selfie) or
+    S_xz = diag(-1, 1, -1) (unmirrored) preserves det=+1 SO(3) while aligning +Z face-forward
+    to OpenVR's -Z gaze direction.
+    """
+    R_raw = np.asarray(mat_4x4[:3, :3], dtype=np.float64)
+    # Re-orthonormalize via SVD in case of float32 rounding
+    U, _, Vt = np.linalg.svd(R_raw)
+    R_mp = U @ Vt
+    if np.linalg.det(R_mp) < 0.0:
+        U[:, -1] *= -1.0
+        R_mp = U @ Vt
+
+    S = np.diag([1.0, 1.0, -1.0]) if mirrored_input else np.diag([-1.0, 1.0, -1.0])
+    R_cam_vr = S @ R_mp @ S
+    R_tilt = camera_pitch_to_world_matrix(camera_pitch_deg)
+    return mat_to_quat(R_tilt @ R_cam_vr)
+
+
 def solve_face_pnp_world(
     landmarks_norm_uv: np.ndarray,
     width: int,
@@ -169,6 +195,28 @@ class FaceTracker:
             return self._fallback_result()
 
         pos_world, rot_wxyz, z_cam = solved
+
+        # Prefer MediaPipe's 478-point dense facial transformation matrix for rotation & translation
+        # stability (eliminates 6-point chin/mouth jitter while talking or blinking!)
+        if res.facial_transformation_matrixes:
+            M = np.asarray(res.facial_transformation_matrixes[0], dtype=np.float64)
+            if M.shape == (4, 4) and np.all(np.isfinite(M)):
+                rot_wxyz = facial_matrix_to_world_rot(
+                    M,
+                    camera_pitch_deg=self.camera_pitch_deg,
+                    mirrored_input=self.mirrored_input,
+                )
+                # Use dense 478-pt centroid translation scaled cleanly to metric depth (no mouth bob!)
+                t_cm = M[:3, 3]
+                if t_cm[2] < -10.0:
+                    x_sign = 1.0 if self.mirrored_input else -1.0
+                    t_vr_cam = np.array([x_sign * t_cm[0], t_cm[1], -t_cm[2]], dtype=np.float64) * 0.01
+                    # Keep metric depth scale aligned with camera hfov
+                    z_ratio = z_cam / max(0.15, float(t_vr_cam[2]))
+                    t_vr_metric = t_vr_cam * float(np.clip(z_ratio, 0.75, 1.65))
+                    R_tilt = camera_pitch_to_world_matrix(self.camera_pitch_deg)
+                    pos_world = R_tilt @ t_vr_metric
+
         self._last_valid_pos = pos_world
         self._last_valid_rot = rot_wxyz
         self._last_valid_z = z_cam

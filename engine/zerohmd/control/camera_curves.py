@@ -45,6 +45,18 @@ def apply_nonlinear_curve(
     return sign * max_vr_deg * (norm ** max(0.5, exponent))
 
 
+def apply_pos_deadzone(delta_m: float, deadzone_m: float) -> float:
+    """C1-smooth positional micro-deadzone eliminating idle head-bobbing jitter."""
+    mag = abs(delta_m)
+    if mag <= deadzone_m:
+        return 0.0
+    sign = 1.0 if delta_m >= 0.0 else -1.0
+    excess = mag - deadzone_m
+    # Smooth quadratic blend over first 1.5 cm outside deadzone so onset feels invisible
+    ramp = min(1.0, excess / 0.015)
+    return sign * excess * (ramp * ramp * (3.0 - 2.0 * ramp) if ramp < 1.0 else 1.0)
+
+
 @dataclass(slots=True)
 class HeadCameraOutput:
     pos_local: np.ndarray       # (3,) playspace-local standing VR meters (before playspace_yaw)
@@ -76,17 +88,19 @@ class HeadCameraController:
         # Desk/Mouse-Look state (silky 360-deg yaw + +/-82-deg pitch + smooth crouch)
         self._mouse_pitch_rad: float = 0.0
         self._crouch_offset_m: float = 0.0
-        # Post-curve output smoothing removes 3.5x amplified webcam jitter before VR / Room output
-        self._out_pos_euro = OneEuroVec3(min_cutoff=0.95, beta=2.5, d_cutoff=1.0)
-        self._out_rot_euro = OneEuroQuat(min_cutoff=0.95, beta=1.35, d_cutoff=1.0)
+        self._vel_smooth: np.ndarray = np.zeros(3, dtype=np.float64)
+        self._ang_vel_smooth: np.ndarray = np.zeros(3, dtype=np.float64)
+        # Post-curve output smoothing removes amplified webcam jitter before VR / Room output
+        self._out_pos_euro = OneEuroVec3(min_cutoff=0.48, beta=1.15, d_cutoff=1.0)
+        self._out_rot_euro = OneEuroQuat(min_cutoff=0.52, beta=0.85, d_cutoff=1.0)
 
     def set_smoothing_strength(self, strength: float) -> None:
-        """Adjust post-curve head smoothing (0.0 = ultra-raw, 1.0 = ultra-cinematic)."""
+        """Adjust post-curve head smoothing (0.0 = responsive, 1.0 = ultra-cinematic)."""
         s = float(np.clip(strength, 0.0, 1.0))
-        self._out_rot_euro.min_cutoff = 2.8 - 2.25 * s
-        self._out_rot_euro.beta = 4.0 - 3.3 * s
-        self._out_pos_euro.min_cutoff = 2.5 - 1.9 * s
-        self._out_pos_euro.beta = 5.0 - 3.6 * s
+        self._out_rot_euro.min_cutoff = 1.8 - 1.48 * s
+        self._out_rot_euro.beta = 2.6 - 2.15 * s
+        self._out_pos_euro.min_cutoff = 1.6 - 1.30 * s
+        self._out_pos_euro.beta = 3.2 - 2.40 * s
 
     @property
     def clutch_active(self) -> bool:
@@ -209,14 +223,22 @@ class HeadCameraController:
             neutral_pos = np.array(self.calibration.head_neutral_pos, dtype=np.float64)
             neutral_rot = quat_normalize(np.array(self.calibration.head_neutral_rot_wxyz, dtype=np.float64))
 
-            # Relative head translation scaled gently around standing eye level
+            # Relative head translation with micro-deadzone (tripod-steady when sitting still!)
             dp = self._latest_raw_pos - neutral_pos
+            dp_clean = np.array(
+                [
+                    apply_pos_deadzone(float(dp[0]), 0.008),
+                    apply_pos_deadzone(float(dp[1]), 0.008),
+                    apply_pos_deadzone(float(dp[2]), 0.012),
+                ],
+                dtype=np.float64,
+            )
             sx, sy, sz = self.curve.pos_scale
             local_pos = np.array(
                 [
-                    float(np.clip(dp[0] * sx, -0.45, 0.45)),
-                    float(np.clip(self.calibration.vr_eye_height_m + dp[1] * sy, 0.60, 2.20)),
-                    float(np.clip(dp[2] * sz, -0.40, 0.40)),
+                    float(np.clip(dp_clean[0] * sx, -0.45, 0.45)),
+                    float(np.clip(self.calibration.vr_eye_height_m + dp_clean[1] * sy, 0.60, 2.20)),
+                    float(np.clip(dp_clean[2] * sz, -0.40, 0.40)),
                 ],
                 dtype=np.float64,
             )
@@ -264,8 +286,13 @@ class HeadCameraController:
 
         if self._prev_pos is not None and self._prev_rot is not None and self._prev_t is not None:
             dt = max(1e-4, t - self._prev_t)
-            vel_vr = np.clip((pos_vr - self._prev_pos) / dt, -5.0, 5.0)
-            ang_vel_vr = np.clip(quat_angular_velocity(self._prev_rot, rot_vr, dt), -15.0, 15.0)
+            raw_vel = np.clip((pos_vr - self._prev_pos) / dt, -5.0, 5.0)
+            raw_ang = np.clip(quat_angular_velocity(self._prev_rot, rot_vr, dt), -15.0, 15.0)
+            # Low-pass filter finite-difference velocities & zero sub-noise floor to prevent overshoot tremor
+            self._vel_smooth = 0.25 * raw_vel + 0.75 * self._vel_smooth
+            self._ang_vel_smooth = 0.25 * raw_ang + 0.75 * self._ang_vel_smooth
+            vel_vr = np.zeros(3, dtype=np.float64) if float(np.linalg.norm(self._vel_smooth)) < 0.015 else self._vel_smooth.copy()
+            ang_vel_vr = np.zeros(3, dtype=np.float64) if float(np.linalg.norm(self._ang_vel_smooth)) < 0.04 else self._ang_vel_smooth.copy()
         else:
             vel_vr = np.zeros(3, dtype=np.float64)
             ang_vel_vr = np.zeros(3, dtype=np.float64)

@@ -10,6 +10,7 @@ from zerohmd.tracking.depth_refiner import DepthAnythingRefiner, enumerate_dxgi_
 from zerohmd.tracking.face_tracker import (
     CANONICAL_FACE_3D_M,
     FACE_PNP_INDICES,
+    facial_matrix_to_world_rot,
     solve_face_pnp_world,
 )
 from zerohmd.tracking.hand_tracker import (
@@ -209,3 +210,23 @@ def test_desk_topdown_rigid_palm_pnp_recovers_x_lift_and_forward_axes() -> None:
     assert delta[0] > 0.07   # +X Right
     assert delta[1] > 0.15   # +Y Lift UP off desk
     assert delta[2] < -0.09  # -Z Forward toward monitor
+
+
+def test_facial_matrix_478_maps_yaw_pitch_roll_cleanly() -> None:
+    """Verify MediaPipe 478-pt facial_transformation_matrix maps left-yaw & down-pitch identically."""
+    M = np.array(
+        [
+            [0.935, 0.010, -0.354, -1.39],
+            [-0.043, 0.995, -0.086, 5.60],
+            [0.352, 0.095, 0.931, -42.02],
+            [0.0, 0.0, 0.0, 1.0],
+        ],
+        dtype=np.float64,
+    )
+    q = facial_matrix_to_world_rot(M, camera_pitch_deg=0.0, mirrored_input=True)
+    R = quat_to_mat(q)
+    assert math.isclose(float(np.linalg.det(R)), 1.0, abs_tol=1e-5)
+    gaze = R @ np.array([0.0, 0.0, -1.0])
+    assert gaze[0] < -0.30, f"Expected left gaze (-X), got {gaze}"
+    assert gaze[1] < -0.05, f"Expected slight down gaze (-Y), got {gaze}"
+    assert gaze[2] < -0.85, f"Expected forward gaze (-Z), got {gaze}"

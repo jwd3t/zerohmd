@@ -93,12 +93,12 @@ class DspConfig:
     pos_beta: float = 6.5
     rot_min_cutoff: float = 1.5
     rot_beta: float = 2.0
-    head_pos_min_cutoff: float = 0.75
-    head_pos_beta: float = 2.2
-    head_rot_min_cutoff: float = 0.80
-    head_rot_beta: float = 1.1
+    head_pos_min_cutoff: float = 0.45
+    head_pos_beta: float = 1.1
+    head_rot_min_cutoff: float = 0.48
+    head_rot_beta: float = 0.75
     d_cutoff: float = 1.0
-    render_smooth_ms: float = 42.0  # 60-144Hz visual interpolation time constant (ms)
+    render_smooth_ms: float = 48.0  # 60-144Hz visual interpolation time constant (ms)
     occlusion_predict_s: float = 0.15
     occlusion_park_s: float = 0.60
 

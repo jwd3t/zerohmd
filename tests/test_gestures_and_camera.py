@@ -205,3 +205,26 @@ def test_desk_mode_mouse_look_crouch_and_hand_mapping() -> None:
     assert vr_act[0] > vr_rest[0] + 0.15
     assert vr_act[1] > vr_rest[1] + 0.30
     assert vr_act[2] < vr_rest[2] - 0.20
+
+
+def test_head_camera_pos_deadzone_eliminates_idle_parkinson_jitter() -> None:
+    cal = CalibrationConfig(head_neutral_pos=(0.0, 0.0, 0.70))
+    ctrl = HeadCameraController(cal, CameraCurveConfig(deadzone_deg=3.0))
+
+    # Inject alternating +/-5 mm position tremor and +/-1.5 deg rotation tremor (typical webcam idle noise)
+    poses = []
+    vel_norms = []
+    ang_norms = []
+    for i in range(40):
+        sign = 1.0 if (i % 2 == 0) else -1.0
+        pos = np.array([0.005 * sign, 0.005 * sign, 0.70 + 0.008 * sign], dtype=np.float64)
+        rot = quat_from_euler_yxz(math.radians(1.5 * sign), math.radians(1.2 * sign), 0.0)
+        out = ctrl.update(pos, rot, t=i / 30.0)
+        poses.append(out.pos_vr.copy())
+        vel_norms.append(float(np.linalg.norm(out.vel_vr)))
+        ang_norms.append(float(np.linalg.norm(out.ang_vel_vr)))
+
+    pos_std = np.std(np.stack(poses[5:]), axis=0)
+    assert float(np.max(pos_std)) < 1e-6, f"Idle micro-tremor leaked through deadzone: {pos_std}"
+    assert max(vel_norms[5:]) == 0.0
+    assert max(ang_norms[5:]) == 0.0
