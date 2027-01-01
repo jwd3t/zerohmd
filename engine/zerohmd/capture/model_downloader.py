@@ -22,6 +22,11 @@ MEDIAPIPE_MODEL_URLS: dict[str, tuple[str, ...]] = {
         "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
         "face_landmarker/float16/latest/face_landmarker.task",
     ),
+    "pose_landmarker_lite.task": (
+        "https://github.com/jwd3t/zerohmd/releases/download/v0.1.0/pose_landmarker_lite.task",
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
+        "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+    ),
 }
 
 DEPTH_MODEL_FILENAME = "depth_anything_v2_small_fp16.onnx"

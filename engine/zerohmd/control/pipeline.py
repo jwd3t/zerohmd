@@ -34,6 +34,7 @@ from zerohmd.tracking.face_tracker import FaceTracker, FaceTrackingResult
 from zerohmd.tracking.hand_tracker import HandDetection, HandTracker, clamp_to_arm_reach
 from zerohmd.tracking.identity_tracker import HandIdentityTracker
 from zerohmd.tracking.math3d import quat_angular_velocity
+from zerohmd.tracking.pose_tracker import PoseTracker, empty_pose_result
 from zerohmd.tracking.skeleton_solver import default_open_hand_31_bones, solve_openvr_31_bones
 
 
@@ -92,6 +93,10 @@ class TrackingFrameSnapshot:
     face_blendshapes: dict[str, float]
     left_hand: HandSnapshot
     right_hand: HandSnapshot
+    pose_upper_body_2d: dict[str, tuple[float, float, float]] = field(default_factory=dict)
+    pose_left_elbow_pole: tuple[float, float, float] | None = None
+    pose_right_elbow_pole: tuple[float, float, float] | None = None
+    pose_shoulder_roll: float = 0.0
     depth_active: bool = False
     depth_ms: float = 0.0
     haptic_pulses: list[HapticPulse] = field(default_factory=list)
@@ -191,6 +196,7 @@ class TrackingPipeline:
 
         self._face_tracker: FaceTracker | None = None
         self._hand_tracker: HandTracker | None = None
+        self._pose_tracker: PoseTracker | None = None
         self._depth_refiner = None  # Lazy-loaded when Depth-Anything-V2 enabled
 
         self._identity = HandIdentityTracker()
@@ -271,6 +277,9 @@ class TrackingPipeline:
                 self._hand_tracker.mirrored_input = (not is_desk) and self.config.camera.mirror_horizontal
             if self._face_tracker is not None:
                 self._face_tracker.camera_pitch_deg = self.config.camera.camera_pitch_deg
+            if self._pose_tracker is not None:
+                self._pose_tracker.camera_pitch_deg = self.config.camera.camera_pitch_deg
+                self._pose_tracker.mirrored_input = (not is_desk) and self.config.camera.mirror_horizontal
             ox, oy, oz = cal.vr_hand_neutral_offset
             rest_oy = -0.52 if is_desk else oy
             self._kalman[0].set_rest_pos(np.array([-ox, cal.vr_eye_height_m + rest_oy, oz], dtype=np.float64))
@@ -330,6 +339,8 @@ class TrackingPipeline:
                 self._face_tracker.mirrored_input = bool(mirror_horizontal)
             if self._hand_tracker is not None:
                 self._hand_tracker.mirrored_input = bool(mirror_horizontal)
+            if self._pose_tracker is not None:
+                self._pose_tracker.mirrored_input = bool(mirror_horizontal)
             self._identity.reset()
 
     def set_swap_handedness(self, swap: bool) -> None:
@@ -390,6 +401,11 @@ class TrackingPipeline:
             rotated_180_input=is_desk and self.config.camera.desk_rotate_180,
             swap_handedness=self.config.camera.swap_handedness,
         )
+        self._pose_tracker = PoseTracker(
+            model_path=models["pose_landmarker_lite.task"],
+            camera_pitch_deg=self.config.camera.camera_pitch_deg,
+            mirrored_input=(not is_desk) and self.config.camera.mirror_horizontal,
+        )
         if self.config.depth.enabled:
             self.configure_depth(True, self.config.depth.device_id)
 
@@ -401,7 +417,7 @@ class TrackingPipeline:
         self._hybrid.start()
 
         if self._executor is None:
-            self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zh-mp")
+            self._executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="zh-mp")
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._loop, name="zerohmd-pipeline", daemon=True)
         self._thread.start()
@@ -422,6 +438,9 @@ class TrackingPipeline:
         if self._hand_tracker is not None:
             self._hand_tracker.close()
             self._hand_tracker = None
+        if self._pose_tracker is not None:
+            self._pose_tracker.close()
+            self._pose_tracker = None
         if self._executor is not None:
             self._executor.shutdown(wait=False)
             self._executor = None
@@ -451,7 +470,7 @@ class TrackingPipeline:
                 inf_rgb = cv2.resize(inf_rgb, (640, inf_h), interpolation=cv2.INTER_LINEAR)
 
             if is_desk:
-                # Desk Top-Down Mode: skip FaceTracker completely -> 50% less CPU, 60 FPS hands!
+                # Desk Top-Down Mode: skip Face & Pose trackers -> 60% less CPU, 60 FPS hands!
                 raw_hands: list[HandDetection] = self._hand_tracker.process(inf_rgb, frame.timestamp_ms)
                 face_res = FaceTrackingResult(
                     detected=False,
@@ -464,13 +483,20 @@ class TrackingPipeline:
                     landmarks_2d=None,
                     blendshapes={},
                 )
+                pose_res = empty_pose_result()
             else:
-                # Frontal Mode: run Face + Hands IN PARALLEL across 2 CPU cores
+                # Frontal Mode: run Face + Hands + Upper-Body Pose (Shoulders/Elbows) IN PARALLEL!
                 assert self._executor is not None
                 fut_face = self._executor.submit(self._face_tracker.process, inf_rgb, frame.timestamp_ms)
                 fut_hands = self._executor.submit(self._hand_tracker.process, inf_rgb, frame.timestamp_ms)
+                fut_pose = (
+                    self._executor.submit(self._pose_tracker.process, inf_rgb, frame.timestamp_ms, t_start)
+                    if self._pose_tracker is not None
+                    else None
+                )
                 face_res = fut_face.result()
                 raw_hands = fut_hands.result()
+                pose_res = fut_pose.result() if fut_pose is not None else empty_pose_result()
 
             # Optional Depth-Anything-V2 Z refinement (used in frontal mode where face anchor exists)
             depth_map = None
@@ -520,7 +546,18 @@ class TrackingPipeline:
             # Identity tracking (anti-crossing)
             left_det, right_det = self._identity.assign(raw_hands, t_start)
             dets = [left_det, right_det]
-            shoulders = [face_res.left_shoulder_world, face_res.right_shoulder_world]
+            # Use real tracked shoulder anchors from PoseLandmarker when visible
+            left_sh_world = (
+                head_pos_smooth + pose_res.left_shoulder_offset
+                if (not is_desk and pose_res.left_shoulder_offset is not None)
+                else face_res.left_shoulder_world
+            )
+            right_sh_world = (
+                head_pos_smooth + pose_res.right_shoulder_offset
+                if (not is_desk and pose_res.right_shoulder_offset is not None)
+                else face_res.right_shoulder_world
+            )
+            shoulders = [left_sh_world, right_sh_world]
             neutrals_rel = [
                 np.array(cal.left_neutral_pos, dtype=np.float64),
                 np.array(cal.right_neutral_pos, dtype=np.float64),
@@ -767,6 +804,10 @@ class TrackingPipeline:
                 face_blendshapes=face_res.blendshapes,
                 left_hand=hand_snaps[0],
                 right_hand=hand_snaps[1],
+                pose_upper_body_2d=pose_res.upper_body_2d,
+                pose_left_elbow_pole=pose_res.left_elbow_pole_vr,
+                pose_right_elbow_pole=pose_res.right_elbow_pole_vr,
+                pose_shoulder_roll=pose_res.shoulder_roll_rad,
                 depth_active=refiner is not None,
                 depth_ms=depth_ms,
                 haptic_pulses=haptic_pulses,

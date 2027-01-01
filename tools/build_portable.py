@@ -23,7 +23,8 @@ def main() -> int:
 
     hand_model = REPO_ROOT / "models" / "hand_landmarker.task"
     face_model = REPO_ROOT / "models" / "face_landmarker.task"
-    if not hand_model.exists() or not face_model.exists():
+    pose_model = REPO_ROOT / "models" / "pose_landmarker_lite.task"
+    if not hand_model.exists() or not face_model.exists() or not pose_model.exists():
         raise FileNotFoundError("Missing MediaPipe models in models/*.task")
 
     if build_root.exists():
@@ -85,6 +86,7 @@ def main() -> int:
     (app_dir / "models" / "avatars").mkdir(parents=True, exist_ok=True)
     shutil.copy2(hand_model, app_dir / "models" / "hand_landmarker.task")
     shutil.copy2(face_model, app_dir / "models" / "face_landmarker.task")
+    shutil.copy2(pose_model, app_dir / "models" / "pose_landmarker_lite.task")
     shutil.copytree(driver_src, app_dir / "driver" / "zerohmd")
     (app_dir / "data").mkdir(parents=True, exist_ok=True)
     shutil.copy2(REPO_ROOT / "LICENSE", app_dir / "LICENSE")

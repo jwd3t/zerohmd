@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Safe SteamVR installer/uninstaller (`zerohmd-steamvr`) with automatic `steamvr.vrsettings` backup and restore.
 - **Python 6DoF MoCap & DSP Engine**:
   - Low-latency threaded MJPG webcam capture supporting **Desk / Top-Down** (default) and **Frontal** camera mounts.
+  - 478-point dense facial transformation matrix head tracking, C1 smooth positional deadzone, and zero-overshoot SLERP interpolation eliminating idle camera tremor.
+  - Upper-body `PoseLandmarker Lite` tracking in Frontal mode displaying live Shoulder & Elbow tracking dots and guiding VRM 2-bone arm IK elbow poles.
   - 6-Point Rigid Palm PnP + proper `SO(3)` (`det = +1`) MediaPipe Kabsch fusion for both Desk and Frontal modes.
   - Signed sagittal-plane finger flexion solver preventing false curls from lateral finger splay or flat-desk hyperextension.
   - Anti-crossing 3D hand identity tracker with automatic self-healing recovery.

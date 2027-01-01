@@ -764,7 +764,7 @@ const _tmpRestAxis = new THREE.Vector3();
 const _tmpLocalDir = new THREE.Vector3();
 const _tmpRotQ = new THREE.Quaternion();
 
-function solveTwoBoneArmIK(vrm, side, targetWorldPos, handWorldQuat, playspaceYaw) {
+function solveTwoBoneArmIK(vrm, side, targetWorldPos, handWorldQuat, playspaceYaw, trackedElbowPole) {
   const upper = vrm.humanoid.getNormalizedBoneNode(`${side}UpperArm`);
   const lower = vrm.humanoid.getNormalizedBoneNode(`${side}LowerArm`);
   const hand = vrm.humanoid.getNormalizedBoneNode(`${side}Hand`);
@@ -794,8 +794,15 @@ function solveTwoBoneArmIK(vrm, side, targetWorldPos, handWorldQuat, playspaceYa
   const cosA = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
 
-  // Natural ergonomic elbow pole: down + slightly outward & backward, rotated by playspaceYaw
+  // Blend real tracked 3D elbow direction (from PoseLandmarker Lite) with natural downward ergonomic pole
   _tmpPole.set(isRight ? 0.42 : -0.42, -0.85, 0.38).normalize();
+  if (trackedElbowPole && trackedElbowPole.length === 3) {
+    _tmpPole.set(
+      _tmpPole.x * 0.35 + trackedElbowPole[0] * 0.65,
+      Math.min(-0.15, _tmpPole.y * 0.35 + trackedElbowPole[1] * 0.65),
+      _tmpPole.z * 0.35 + trackedElbowPole[2] * 0.65
+    ).normalize();
+  }
   _tmpPole.applyAxisAngle(new THREE.Vector3(0, 1, 0), playspaceYaw);
 
   // Orthogonalize pole against shoulder->target axis
@@ -1165,35 +1172,14 @@ function animate() {
     const vrEyeH = st.vr_eye_height || 1.65;
     const psYawTarget = st.playspace_yaw || 0;
 
-    // Micro kinematic extrapolation (clamped <= 28 ms) bridges inter-webcam frame gaps cleanly
-    const ageSec = THREE.MathUtils.clamp(performance.now() * 0.001 - lastStateArrivalSec, 0, 0.028);
-
+    // Pure critically-smooth LERP/SLERP targets (NO raw finite-difference velocity overshoot -> zero Parkinson's tremor!)
     _vHeadTarget.copy(mapVrPosToAvatarRoom(st.head.pos, vrEyeH));
-    if (st.head.vel) {
-      _vHeadTarget.x += st.head.vel[0] * ageSec * 0.5;
-      _vHeadTarget.y += st.head.vel[1] * ageSec * 0.5;
-      _vHeadTarget.z += st.head.vel[2] * ageSec * 0.5;
-    }
     _qHeadTarget.set(st.head.rot[1], st.head.rot[2], st.head.rot[3], st.head.rot[0]).normalize();
-    if (st.head.ang_vel) {
-      const wx = st.head.ang_vel[0], wy = st.head.ang_vel[1], wz = st.head.ang_vel[2];
-      const omega = Math.hypot(wx, wy, wz);
-      if (omega > 0.02) {
-        _vAngAxis.set(wx / omega, wy / omega, wz / omega);
-        _qHeadVelDelta.setFromAxisAngle(_vAngAxis, Math.min(0.18, omega * ageSec * 0.45));
-        _qHeadTarget.premultiply(_qHeadVelDelta).normalize();
-      }
-    }
 
     const handsArr = [st.left, st.right];
     for (let i = 0; i < 2; i++) {
       const h = handsArr[i];
       _handPosTarget[i].copy(mapVrPosToAvatarRoom(h.pos, vrEyeH));
-      if (h.vel && !h.occluded) {
-        _handPosTarget[i].x += h.vel[0] * ageSec * 0.55;
-        _handPosTarget[i].y += h.vel[1] * ageSec * 0.55;
-        _handPosTarget[i].z += h.vel[2] * ageSec * 0.55;
-      }
       _handQuatTarget[i].set(h.rot[1], h.rot[2], h.rot[3], h.rot[0]).normalize();
     }
 
@@ -1207,16 +1193,20 @@ function animate() {
       smHandQuat[1].copy(_handQuatTarget[1]);
       smInitialized.ok = true;
     } else {
-      // Smooth continuous 60-144Hz interpolation!
-      const aHeadPos = expAlpha(dt, smoothTauSec * 1.05);
-      const aHeadRot = expAlpha(dt, smoothTauSec * 1.15);
-      const aHandPos = expAlpha(dt, smoothTauSec * 0.80);
-      const aHandRot = expAlpha(dt, smoothTauSec * 0.85);
+      // Smooth continuous 60-144Hz interpolation with sub-pixel idle deadband!
+      const aHeadPos = expAlpha(dt, smoothTauSec * 1.35);
+      const aHeadRot = expAlpha(dt, smoothTauSec * 1.45);
+      const aHandPos = expAlpha(dt, smoothTauSec * 0.85);
+      const aHandRot = expAlpha(dt, smoothTauSec * 0.90);
       const aFinger = expAlpha(dt, smoothTauSec * 0.90);
       const aFace = expAlpha(dt, smoothTauSec * 1.05);
 
-      smHeadPos.lerp(_vHeadTarget, aHeadPos);
-      smHeadQuat.slerp(_qHeadTarget, aHeadRot);
+      if (smHeadPos.distanceToSquared(_vHeadTarget) > 1e-7) {
+        smHeadPos.lerp(_vHeadTarget, aHeadPos);
+      }
+      if (smHeadQuat.angleTo(_qHeadTarget) > 0.0005) {
+        smHeadQuat.slerp(_qHeadTarget, aHeadRot);
+      }
       smPlayspaceYaw = angleLerp(smPlayspaceYaw, psYawTarget, aHeadRot);
 
       for (let i = 0; i < 2; i++) {
@@ -1280,13 +1270,15 @@ function animate() {
       const spine = currentVrm.humanoid.getNormalizedBoneNode('spine');
       const neck = currentVrm.humanoid.getNormalizedBoneNode('neck');
       const head = currentVrm.humanoid.getNormalizedBoneNode('head');
-      if (spine) spine.rotation.set(pitch * 0.10, yaw * 0.12, roll * 0.10);
+      const poseData = st.pose || {};
+      const shRoll = THREE.MathUtils.clamp(poseData.shoulder_roll || 0, -0.35, 0.35);
+      if (spine) spine.rotation.set(pitch * 0.10, yaw * 0.12, roll * 0.10 + shRoll * 0.65);
       if (neck) neck.rotation.set(pitch * 0.35, yaw * 0.35, roll * 0.35);
       if (head) head.rotation.set(pitch * 0.55, yaw * 0.53, roll * 0.55);
 
-      // 2-Bone Analytical Arm IK for Left & Right hands
-      solveTwoBoneArmIK(currentVrm, 'left', smHandPos[0], smHandQuat[0], smPlayspaceYaw);
-      solveTwoBoneArmIK(currentVrm, 'right', smHandPos[1], smHandQuat[1], smPlayspaceYaw);
+      // 2-Bone Analytical Arm IK guided by real tracked 3D Shoulder/Elbow PoseLandmarker poles!
+      solveTwoBoneArmIK(currentVrm, 'left', smHandPos[0], smHandQuat[0], smPlayspaceYaw, poseData.left_elbow_pole);
+      solveTwoBoneArmIK(currentVrm, 'right', smHandPos[1], smHandQuat[1], smPlayspaceYaw, poseData.right_elbow_pole);
 
       // 30-Bone Articulated Fingers (smoothed at 60-144Hz!)
       applyVrmFingers(currentVrm, 'left', smFingerJoints[0], smFingerSplays[0]);

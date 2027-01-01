@@ -776,6 +776,49 @@ class StudioMainWindow(QMainWindow):
         else:
             cv2.rectangle(vis, (int(w * 0.08), int(h * 0.08)), (int(w * 0.92), int(h * 0.88)), box_col, 2)
 
+        # Draw upper-body tracking skeleton & shoulder/elbow dots (Frontal mode)
+        if snap.pose_upper_body_2d:
+            ub = snap.pose_upper_body_2d
+
+            def _pt(name: str) -> tuple[int, int] | None:
+                val = ub.get(name)
+                if val is None or val[2] < 0.40:
+                    return None
+                u, v = val[0], val[1]
+                if not (-0.05 <= u <= 1.05 and -0.05 <= v <= 1.05):
+                    return None
+                return (int(np.clip(u, 0.0, 1.0) * w), int(np.clip(v, 0.0, 1.0) * h))
+
+            l_sh, r_sh = _pt("left_shoulder"), _pt("right_shoulder")
+            l_el, r_el = _pt("left_elbow"), _pt("right_elbow")
+            l_wr, r_wr = _pt("left_wrist"), _pt("right_wrist")
+
+            if l_sh and r_sh:
+                cv2.line(vis, l_sh, r_sh, (220, 145, 210), 2, cv2.LINE_AA)
+            for sh, el, wr, col in (
+                (l_sh, l_el, l_wr, (250, 215, 45)),
+                (r_sh, r_el, r_wr, (55, 160, 250)),
+            ):
+                if sh and el:
+                    cv2.line(vis, sh, el, col, 2, cv2.LINE_AA)
+                if el and wr:
+                    cv2.line(vis, el, wr, col, 2, cv2.LINE_AA)
+
+            # Crisp labeled dots on Shoulders and Elbows!
+            for pt, col, tag in (
+                (l_sh, (250, 215, 45), "H-I"),
+                (r_sh, (55, 160, 250), "H-D"),
+                (l_el, (250, 215, 45), "C-I"),
+                (r_el, (55, 160, 250), "C-D"),
+            ):
+                if pt is not None:
+                    cv2.circle(vis, pt, 8, (255, 255, 255), 2, cv2.LINE_AA)
+                    cv2.circle(vis, pt, 6, col, -1, cv2.LINE_AA)
+                    cv2.putText(
+                        vis, tag, (pt[0] + 10, pt[1] + 4),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, (240, 248, 255), 1, cv2.LINE_AA,
+                    )
+
         # Draw key facial landmarks
         if snap.face_landmarks_2d is not None:
             for idx in (1, 152, 33, 263, 61, 291):

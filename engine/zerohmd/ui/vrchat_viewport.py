@@ -244,6 +244,19 @@ class VRChatAvatarViewport(QWidget):
             },
             "left": _serialize_hand(snap.left_hand),
             "right": _serialize_hand(snap.right_hand),
+            "pose": {
+                "left_elbow_pole": (
+                    None
+                    if snap.pose_left_elbow_pole is None
+                    else [round(float(v), 3) for v in snap.pose_left_elbow_pole]
+                ),
+                "right_elbow_pole": (
+                    None
+                    if snap.pose_right_elbow_pole is None
+                    else [round(float(v), 3) for v in snap.pose_right_elbow_pole]
+                ),
+                "shoulder_roll": round(float(snap.pose_shoulder_roll), 4),
+            },
             "blendshapes": bs_small,
         }
         self._web.page().runJavaScript(f"window.updateZeroHmdState({json.dumps(payload)});")
