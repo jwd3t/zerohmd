@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Windows x64 (C++20 Driver + Python 3.12 Engine)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (MSVC x64)
+        run: cmake -S driver -B driver/build -A x64
+
+      - name: Build C++20 SteamVR Driver & Test Runner
+        run: cmake --build driver/build --config Release
+
+      - name: Run C++20 Driver Core & Seqlock Tests
+        run: .\driver\build\Release\freehands_driver_tests.exe
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install Python dependencies
+        run: uv sync --extra dev
+
+      - name: Lint Python codebase (Ruff)
+        run: uv run ruff check engine/ tests/ tools/
+
+      - name: Run Python & Cross-Process IPC Test Suite (Pytest)
+        run: uv run pytest tests/ -v
