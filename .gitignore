@@ -1,0 +1,35 @@
+# Python & Virtual Environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# C++ / CMake / MSVC Build Artifacts
+driver/build/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+
+# Local Runtime State & User Calibration
+data/config.json
+data/*.tmp
+
+# Auto-Downloaded ML Models & Optional Large VRM Avatars
+models/*.task
+models/*.download
+models/avatars/*.vrm
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

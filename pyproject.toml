@@ -1,0 +1,69 @@
+[project]
+name = "free-hands"
+version = "0.1.0"
+description = "100% local webcam 6DoF Hand & Face MoCap Engine + Native C++20 SteamVR OpenVR Driver"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Juan", email = "128949737+jwd3t@users.noreply.github.com" }]
+requires-python = ">=3.12,<3.13"
+keywords = ["vr", "steamvr", "openvr", "hand-tracking", "face-tracking", "mediapipe", "mocap", "webcam"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: C++",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "mediapipe>=0.10.20",
+    "opencv-python>=4.10.0",
+    "numpy>=1.26.4,<2.3",
+    "scipy>=1.13.0",
+    "PySide6>=6.7.0",
+    "PyOpenGL>=3.1.7",
+    "pynput>=1.7.7",
+]
+
+[project.urls]
+Homepage = "https://github.com/jwd3t/free-hands"
+Repository = "https://github.com/jwd3t/free-hands"
+Issues = "https://github.com/jwd3t/free-hands/issues"
+Changelog = "https://github.com/jwd3t/free-hands/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+depth = [
+    "onnxruntime-directml>=1.19.0",
+    "huggingface-hub>=0.25.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[project.scripts]
+freehands = "freehands.main:main"
+freehands-steamvr = "freehands.tools_entry:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["engine/freehands"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["engine"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PYI", "RUF"]
+ignore = ["E501"]
