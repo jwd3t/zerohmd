@@ -129,32 +129,93 @@ class DepthAnythingRefiner:
         self.active_provider_label: str = "No cargado"
 
     def load(self) -> None:
-        import onnxruntime as ort
-        from huggingface_hub import hf_hub_download
+        import urllib.request
 
-        candidates = (
-            ("onnx/model_fp16.onnx", "onnx/model.onnx")
-            if self.config.model_variant == "fp16"
-            else ("onnx/model.onnx", "onnx/model_fp16.onnx")
+        import onnxruntime as ort
+
+        from zerohmd.capture.model_downloader import (
+            DEPTH_MODEL_FILENAME,
+            DEPTH_MODEL_MIRROR_URL,
+            default_models_dir,
         )
-        model_path = None
-        last_err: Exception | None = None
-        # Try strict local offline cache first (zero network traffic or HF warnings once downloaded)
-        for local_only in (True, False):
-            for fname in candidates:
-                try:
-                    model_path = hf_hub_download(
-                        repo_id="onnx-community/depth-anything-v2-small",
-                        filename=fname,
-                        local_files_only=local_only,
-                    )
-                    break
-                except Exception as exc:
-                    last_err = exc
-            if model_path is not None:
+
+        # 1. Offline-first: check bundled local models/ folder (zero network & zero HuggingFace!)
+        models_root = default_models_dir()
+        local_candidates = (
+            models_root / DEPTH_MODEL_FILENAME,
+            models_root / "depth_anything_v2_small.onnx",
+        )
+        model_path: str | None = None
+        for cand in local_candidates:
+            if cand.exists() and cand.stat().st_size > 1_000_000:
+                model_path = str(cand)
                 break
+
+        last_err: Exception | None = None
+        # 2. Check existing local HuggingFace offline cache (if user previously downloaded it)
         if model_path is None:
-            raise RuntimeError(f"No se pudo descargar Depth-Anything-V2 ONNX: {last_err}")
+            try:
+                from huggingface_hub import hf_hub_download
+
+                candidates = (
+                    ("onnx/model_fp16.onnx", "onnx/model.onnx")
+                    if self.config.model_variant == "fp16"
+                    else ("onnx/model.onnx", "onnx/model_fp16.onnx")
+                )
+                for fname in candidates:
+                    try:
+                        model_path = hf_hub_download(
+                            repo_id="onnx-community/depth-anything-v2-small",
+                            filename=fname,
+                            local_files_only=True,
+                        )
+                        break
+                    except Exception as exc:
+                        last_err = exc
+            except ImportError:
+                pass
+
+        # 3. Fallback mirror: self-hosted GitHub Release (independent of HuggingFace!)
+        if model_path is None:
+            dst = models_root / DEPTH_MODEL_FILENAME
+            tmp = dst.with_suffix(".download")
+            try:
+                urllib.request.urlretrieve(DEPTH_MODEL_MIRROR_URL, tmp)
+                if tmp.exists() and tmp.stat().st_size > 1_000_000:
+                    tmp.replace(dst)
+                    model_path = str(dst)
+            except Exception as exc:
+                last_err = exc
+                if tmp.exists():
+                    tmp.unlink(missing_ok=True)
+
+        # 4. Last resort: HuggingFace online download (if installed)
+        if model_path is None:
+            try:
+                from huggingface_hub import hf_hub_download
+
+                candidates = (
+                    ("onnx/model_fp16.onnx", "onnx/model.onnx")
+                    if self.config.model_variant == "fp16"
+                    else ("onnx/model.onnx", "onnx/model_fp16.onnx")
+                )
+                for fname in candidates:
+                    try:
+                        model_path = hf_hub_download(
+                            repo_id="onnx-community/depth-anything-v2-small",
+                            filename=fname,
+                            local_files_only=False,
+                        )
+                        break
+                    except Exception as exc:
+                        last_err = exc
+            except ImportError as exc:
+                last_err = exc
+
+        if model_path is None:
+            raise RuntimeError(
+                f"No se pudo cargar Depth-Anything-V2 ONNX localmente ni desde mirrors: {last_err}"
+            )
 
         opts = ort.SessionOptions()
         # Required by DirectML execution provider for stable dynamic-shape execution

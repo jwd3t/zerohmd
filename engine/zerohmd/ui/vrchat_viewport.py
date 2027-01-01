@@ -16,6 +16,8 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from zerohmd.control.pipeline import HandSnapshot, TrackingFrameSnapshot
+from zerohmd.paths import avatars_dir as resolve_avatars_dir
+from zerohmd.paths import vrchat_room_dir as resolve_vrchat_room_dir
 
 
 class _LocalRoomHandler(http.server.SimpleHTTPRequestHandler):
@@ -139,9 +141,8 @@ class VRChatAvatarViewport(QWidget):
         self._neko_ears = bool(neko_ears)
         self._render_mode = str(initial_render_mode)
 
-        repo_root = Path(__file__).resolve().parents[3]
-        room_dir = repo_root / "assets" / "vrchat_room"
-        self.avatars_dir = repo_root / "models" / "avatars"
+        room_dir = resolve_vrchat_room_dir()
+        self.avatars_dir = resolve_avatars_dir()
         self._server = _LocalAssetServer(room_dir=room_dir, avatars_dir=self.avatars_dir)
 
         layout = QVBoxLayout(self)

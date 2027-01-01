@@ -69,12 +69,20 @@ flowchart LR
 
 ## Quick Start
 
-### 1. Clone & Install Python Engine
+### Option A — Portable Windows App *(Recommended — 100% Offline from Second Zero)*
+
+1. Download **`ZeroHMD-v0.1.0-win64.zip`** from the [Releases](https://github.com/jwd3t/zerohmd/releases) page.
+2. Extract the `ZeroHMD` folder anywhere on your PC.
+3. Double-click **`ZeroHMD.exe`** — no Python, no `uv`, no CMake, and **no internet connection** required! Both MediaPipe models (`hand_landmarker.task`, `face_landmarker.task`), the offline WebGL 3D sandbox, and the compiled `driver_zerohmd.dll` are already bundled inside.
+4. To connect to SteamVR games, open the **`Driver SteamVR`** tab inside ZeroHMD Studio and click **`Instalar Driver en SteamVR`**.
+
+### Option B — Run from Source (`uv`)
 
 ```powershell
 git clone https://github.com/jwd3t/zerohmd.git
 cd zerohmd
 uv sync
+uv run zerohmd
 ```
 
 *(Optional — enable DirectML neural depth refinement):*
@@ -83,17 +91,9 @@ uv sync
 uv sync --extra depth
 ```
 
-### 2. Launch ZeroHMD Studio
+On first launch from source, MediaPipe models are automatically fetched from the self-hosted GitHub Release mirror (with official Google MediaPipe storage fallback) and cached in `models/` for permanent offline use.
 
-Double-click **`run_zerohmd.bat`** or run:
-
-```powershell
-uv run zerohmd
-```
-
-On first launch, MediaPipe `hand_landmarker.task` and `face_landmarker.task` are downloaded automatically into `models/` and cached for offline use.
-
-### 3. Calibrate & Test in the 3D Sandbox
+### Calibrate & Test in the 3D Sandbox
 
 1. Select your camera placement (**`Mesa / Top-Down`** by default, or **`Frontal`**).
 2. Click **`Iniciar Tracking`** (or click **`Calibrar (5s)`** directly — the visual hand-guided wizard turns the camera on automatically).
@@ -151,16 +151,21 @@ uv run zerohmd-steamvr uninstall
 
 ---
 
-## Building the SteamVR Driver from Source
+## Building the Portable EXE & SteamVR Driver from Source
 
 ```powershell
+# 1. Build the native C++20 SteamVR driver
 cmake -S driver -B driver/build -A x64
 cmake --build driver/build --config Release
+
+# 2. (Optional) Build the standalone 100%-offline portable ZeroHMD.exe zip
+uv run --with pyinstaller python tools/build_portable.py
 ```
 
 This produces:
 - Staged SteamVR driver package: `driver/build/zerohmd/bin/win64/driver_zerohmd.dll`
 - Native C++ unit & cross-process SHM test runner: `driver/build/Release/zerohmd_driver_tests.exe`
+- Portable Windows bundle: `dist/ZeroHMD-v0.1.0-win64.zip` (`ZeroHMD.exe` + offline models + driver)
 
 ---
 

@@ -32,6 +32,8 @@ from PySide6.QtWidgets import (
 from zerohmd.config.models import AppConfig
 from zerohmd.config.profiles import get_builtin_profiles
 from zerohmd.control.pipeline import HandSnapshot, TrackingFrameSnapshot, TrackingPipeline
+from zerohmd.paths import avatars_dir as resolve_avatars_dir
+from zerohmd.paths import data_dir as resolve_data_dir
 from zerohmd.ui.calibration_wizard import CalibrationWizardDialog
 from zerohmd.ui.vrchat_viewport import VRChatAvatarViewport, list_available_avatars
 
@@ -62,8 +64,7 @@ class StudioMainWindow(QMainWindow):
         self.resize(1360, 840)
         self.setStyleSheet(DARK_STYLESHEET)
 
-        repo_root = Path(__file__).resolve().parents[3]
-        self._config_path = config_path or (repo_root / "data" / "config.json")
+        self._config_path = config_path or (resolve_data_dir() / "config.json")
         self.config = AppConfig.load(self._config_path)
         self._profiles = get_builtin_profiles()
 
@@ -237,7 +238,7 @@ class StudioMainWindow(QMainWindow):
         sb_bar.addWidget(QLabel("Avatar:"))
         self._combo_avatar = QComboBox()
         self._combo_avatar.setMinimumWidth(165)
-        avatars_dir = Path(__file__).resolve().parents[3] / "models" / "avatars"
+        avatars_dir = resolve_avatars_dir()
         self._avatar_items = list_available_avatars(avatars_dir)
         selected_idx = 0
         for i, (fname, label, neko_def) in enumerate(self._avatar_items):
@@ -636,7 +637,7 @@ class StudioMainWindow(QMainWindow):
         path_str, _ = QFileDialog.getOpenFileName(
             self,
             "Seleccionar Avatar 3D VRM",
-            str(Path(__file__).resolve().parents[3] / "models" / "avatars"),
+            str(resolve_avatars_dir()),
             "VRM Avatars (*.vrm);;All Files (*)",
         )
         if path_str:

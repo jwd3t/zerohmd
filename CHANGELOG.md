@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Optional VRM 0.x / 1.0 Avatar + Mirror mode with 2-bone analytical arm IK, 30-bone fingers, 52 ARKit facial expressions, and toggleable 3D kawaii Neko accessories.
   - Visual 2-step Calibration Wizard featuring side-view and top-down anatomical 5-finger hand illustrations, live webcam hand silhouettes, and Step-2 real elevation gating.
   - Floating always-on-top HUD overlay and low-latency audio click/haptic feedback.
+- **Offline-First Distribution & Packaging**:
+  - Standalone portable Windows x64 bundle (`ZeroHMD-v0.1.0-win64.zip`) featuring `ZeroHMD.exe`, bundled MediaPipe models (`hand_landmarker.task` & `face_landmarker.task`), offline WebGL sandbox, and prebuilt `driver_zerohmd.dll` — 100% offline from second zero.
+  - Self-hosted GitHub Release model mirrors with local-first resolution for MediaPipe `.task` and optional Depth-Anything-V2 Small FP16 `.onnx` models.
 - **Testing & CI**:
   - 23 automated Python unit & cross-process Python↔C++ shared memory integration tests, plus C++20 50k-iteration Seqlock concurrency tests.
   - GitHub Actions Windows CI workflow building the C++20 driver and running full lint, Python, and C++ test suites.
